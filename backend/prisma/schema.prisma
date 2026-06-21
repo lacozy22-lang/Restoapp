@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+}
+
+model MenuCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  menus       Menu[]
+
+  @@index([slug])
+}
+
+model Menu {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String?
+  price       Decimal      @db.Decimal(12, 2)
+  image       String?
+  categoryId  String
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  labels      MenuLabel[]
+  isActive    Boolean      @default(true)
+  isFeatured  Boolean      @default(false)
+  stock       Int?
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  orderItems  OrderItem[]
+
+  @@index([categoryId])
+  @@index([slug])
+}
+
+model MenuLabel {
+  id     String    @id @default(cuid())
+  menuId String
+  menu   Menu      @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  label  LabelType
+
+  @@unique([menuId, label])
+  @@index([menuId])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  deliveryAddress String?
+  orderType       OrderType   @default(DELIVERY)
+  status          OrderStatus @default(PENDING)
+  paymentMethod   String?
+  paymentStatus   PaymentStatus @default(UNPAID)
+  paymentToken    String?
+  subtotal        Decimal     @db.Decimal(12, 2)
+  deliveryFee     Decimal     @default(0) @db.Decimal(12, 2)
+  discount        Decimal     @default(0) @db.Decimal(12, 2)
+  total           Decimal     @db.Decimal(12, 2)
+  notes           String?
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuId    String
+  menu      Menu    @relation(fields: [menuId], references: [id])
+  quantity  Int
+  price     Decimal @db.Decimal(12, 2)
+  subtotal  Decimal @db.Decimal(12, 2)
+  notes     String?
+
+  @@index([orderId])
+  @@index([menuId])
+}
+
+model Reservation {
+  id            String            @id @default(cuid())
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  date          DateTime          @db.Date
+  time          String
+  guests        Int
+  status        ReservationStatus @default(PENDING)
+  notes         String?
+  tableNumber   String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([date])
+  @@index([status])
+}
+
+model GalleryImage {
+  id          String      @id @default(cuid())
+  title       String?
+  imageUrl    String
+  category    GalleryCategory @default(FOOD)
+  sortOrder   Int         @default(0)
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Promo {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  imageUrl    String?
+  discount    Decimal?  @db.Decimal(5, 2)
+  code        String?   @unique
+  isActive    Boolean   @default(true)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum LabelType {
+  BEST_SELLER
+  SPICY
+  PROMO
+  NEW
+  VEGETARIAN
+}
+
+enum OrderType {
+  DELIVERY
+  PICKUP
+  DINE_IN
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum GalleryCategory {
+  FOOD
+  INTERIOR
+  EVENT
+}
